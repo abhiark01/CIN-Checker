@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" fill="none">
+<defs>
+ <pattern id="glass" width="7" height="9" patternUnits="userSpaceOnUse"><path d="M0 0H7V9" stroke="#85aff6" stroke-width=".9"/></pattern>
+ <pattern id="slats" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M2 0V6" stroke="#94bbfa" stroke-width="2"/></pattern>
+ <pattern id="floor" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 2H6" stroke="#9dbefa" stroke-width="1.5"/></pattern>
+</defs>
+<circle cx="282" cy="157" r="134" fill="#deebff"/>
+<g stroke="#b4d1ff"><path d="M86 190V128H112V95H137V190M163 190V63H182V190M318 190V66H359V190M368 190V46H397V190" fill="#d4e6ff"/>
+<path d="M182 40h-65m22-5h54m160-11h46M81 84h39"/></g>
+<g stroke="#85aff1" stroke-linejoin="round">
+<path d="M213 190V43L270 17L300 38V190" fill="#f5f9ff"/>
+<path d="M213 190V43L270 17V190" fill="url(#slats)"/>
+<path d="M270 17L300 38V190H270Z" fill="#b1ceff"/><path d="M270 17L300 38V190H270Z" fill="url(#glass)"/>
+<path d="M228 36V26L257 13V23M248 17V2"/>
+<path d="M134 190V102L189 78L232 97V190" fill="#eaf3ff"/>
+<path d="M134 190V102L189 78V190" fill="url(#floor)"/>
+<path d="M189 78L232 97V190H189Z" fill="#c3dbff"/><path d="M189 78L232 97V190H189Z" fill="url(#glass)"/>
+<path d="M288 190V91L342 74L378 89V190" fill="#eaf3ff"/>
+<path d="M288 190V91L342 74V190" fill="url(#glass)"/>
+<path d="M342 74L378 89V190H342Z" fill="#acccff"/><path d="M342 74L378 89V190H342Z" fill="url(#slats)"/>
+<path d="M244 190V144L277 131L316 144V190M57 190V151L101 136L163 153V190M358 190V133L411 113L440 126V190" fill="#daeaff"/>
+<path d="M244 190V144L277 131V190M57 190V151L101 136V190M358 190V133L411 113V190" fill="url(#slats)"/>
+<path d="M277 131L316 144V190H277ZM101 136L163 153V190H101ZM411 113L440 126V190H411Z" fill="url(#floor)"/>
+</g></svg>
