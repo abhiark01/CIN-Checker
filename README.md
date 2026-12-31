@@ -225,14 +225,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Backend URL:
 
-```text
-http://127.0.0.1:8000
-```
 
-Swagger API documentation:
-
-```text
-http://127.0.0.1:8000/docs
 ```
 
 ### 3. Frontend Setup
@@ -258,14 +251,6 @@ Start the frontend:
 ```powershell
 npm run dev
 ```
-
-Frontend URL:
-
-```text
-http://localhost:5173
-```
-
----
 
 
 ## Understanding CIN Structure
