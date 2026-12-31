@@ -1,198 +1,433 @@
 # CIN Checker
 
-Check the format of Indian Corporate Identification Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs). Paste a mixed list, review each line and expand CIN results to see the information encoded in the identifier.
+### Indian Corporate Identifier Validation Platform
 
-**Format validation only.** The application does not query the Ministry of Corporate Affairs (MCA). A matching format cannot establish that an entity is registered, active or currently listed.
+Validate and analyze Indian Corporate Identity Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs) through a structured web application.
 
-> [!WARNING]
-> **Single-CIN search history is shared and unauthenticated.** Anyone who can reach the history endpoint can read other visitors’ saved searches, including invalid entries. Use a trusted local environment and avoid entering confidential information. Bulk checks do not write to search history.
+**CIN Checker** provides batch validation, automatic identifier classification, structured information extraction and understandable validation errors.
 
-## Using the checker
+---
 
-1. Open **Bulk Checker** at `/checker`, the default page. Paste one identifier per line and select **Validate All**. A request can contain up to 1,000 non-empty lines and a maximum JSON body of 128 KiB.
-2. Review the totals for processed, valid and invalid formats. The backend classifies each entry as a CIN, LLPIN or unknown. A malformed entry can still be recognized as a candidate so the checker can explain the specific error.
-3. Review results in input order, 50 per page. Blank lines are skipped, original line numbers are retained and duplicates are processed separately. An invalid entry does not prevent the other lines from being checked.
-4. Expand a row to see decoded fields and, when it differs, the normalized identifier. The checker removes whitespace within each line and uppercases ASCII letters before validation. Error positions refer to the normalized value.
+## Overview
 
-**Overview** (`/overview`) offers a single-CIN quick search, the five latest saved searches and database-wide counts. **Search History** (`/history`) shows saved results newest first, with timestamps in local time. **About** (`/about`) explains the identifier structure and limitations.
+Indian corporate identifiers follow defined formats that contain information about an organization's registration and classification.
 
-## What the results mean
+Manually checking multiple identifiers can be time-consuming and error-prone.
 
-| CIN positions | Field | Check performed |
-|---|---|---|
-| 1 | Listing status | `L` for listed or `U` for unlisted, as encoded |
-| 2–6 | Industry code | Five digits, with leading zeros preserved |
-| 7–8 | State or registration jurisdiction | Two letters checked against the supported codes |
-| 9–12 | Incorporation year | Four digits from 1850 through the current calendar year in India |
-| 13–15 | Company type or ownership category | Three letters checked against the supported codes |
-| 16–21 | Registration number | Six digits, with leading zeros preserved |
+CIN Checker simplifies this process by allowing users to submit multiple CINs and LLPINs together and receive individual validation results with relevant explanations.
 
-The [CIN validator](backend/app/services/cin_validator.py) applies a 21-character structure, local code lists and a year plausibility range. These rules may miss uncommon or historical identifiers. Notes flag historical mappings and uncertain descriptions. The checker does not independently verify the National Industrial Classification (NIC) assignment, actual incorporation date, ownership or Registrar of Companies (ROC) records. See the [CIN field layout reference](https://www.ujjivansfb.bank.in/banking-blogs/banking-services/cin-number-format-decode-example).
+The application combines a React frontend with a Python FastAPI backend and PostgreSQL database.
 
-The [LLPIN validator](backend/app/services/llpin_validator.py) supports the common `AAA-1234` format of three letters, an ASCII hyphen and four digits. Coverage of every historical format is unconfirmed. Listing status, state, incorporation year, company type and industry code appear as **Not encoded**.
+## Key Features
 
-## Privacy and deployment
+### 1. Batch Identifier Validation
+- Submit multiple CINs and LLPINs in a single request.
+- Process identifiers provided on separate lines.
+- Preserve the order of submitted identifiers.
+- Handle duplicate entries independently.
+- Ignore empty lines.
+- Display individual validation results.
 
-- **Bulk Checker** sends the list to the API for processing. Results are held in page memory and cleared when you leave or reload the page. They do not contribute to saved history or statistics.
-- **Quick CIN search** saves each accepted request to PostgreSQL, including duplicates and values that fail format validation. The saved record includes the normalized input, validation result, available components and timestamp. There is no per-user isolation or automatic expiry.
-- **Before public deployment**, implement authentication, enforce authorization on the server, isolate users’ records and establish retention and deletion policies. Review whether invalid input should be stored. Configure HTTPS, rate limits, backups and logging that excludes submitted identifiers. Use a restricted runtime database role separate from the migration owner.
+### 2. Automatic Identifier Classification
+Automatically identifies submitted values as:
+- Corporate Identity Number (CIN)
+- Limited Liability Partnership Identification Number (LLPIN)
+- Unknown identifier
 
-## Technology and architecture
+### 3. CIN Validation and Information Extraction
 
-- **Frontend** — React, TypeScript, Vite, Tailwind CSS, React Router, Axios and Lucide React.
-- **Backend** — Python, FastAPI, Pydantic v2 and Uvicorn. Python services classify identifiers and apply the validation rules.
-- **Storage** — PostgreSQL, SQLAlchemy 2 and Psycopg 3, with Alembic migrations. The batch service does not access PostgreSQL, but the application requires database configuration at startup. The health check, single-CIN search, history and statistics require a running database.
+Validates the structural components of a CIN and extracts available information:
+
+| Component | Description |
+|---|---|
+| Listing status | Listed or Unlisted |
+| Industry code | Five-digit industry classification code |
+| State code | State or jurisdiction identifier |
+| Incorporation year | Four-digit year |
+| Company type | Encoded company classification |
+| Registration number | Six-digit registration component |
+
+### 4. LLPIN Validation
+- Recognizes the implemented common LLPIN format.
+- Checks the expected character positions.
+- Identifies malformed characters.
+- Provides understandable validation errors.
+
+### 5. Detailed Results
+- Valid and invalid status.
+- Identifier classification.
+- Extracted CIN information.
+- Component-level validation errors.
+- Expandable result details.
+
+### 6. Existing Application Features
+- Single-CIN search.
+- Search history.
+- Dashboard statistics.
+- Responsive interface.
+- Batch result pagination.
+
+---
+
+## Application Architecture
+
+```mermaid
+flowchart TD
+    A[User] --> B[React Frontend]
+    B --> C[FastAPI Backend]
+    C --> D[Identifier Classifier]
+    D --> E[CIN Validator]
+    D --> F[LLPIN Validator]
+    E --> G[Batch Validator]
+    F --> G
+    G --> H[Structured API Response]
+    H --> B
+    C --> I[SQLAlchemy]
+    I --> J[(PostgreSQL)]
+```
+
+The batch validation workflow processes identifiers independently and returns structured results to the frontend.
+
+The validation endpoint does not require database writes for batch validation. Existing single-CIN search and history functionality uses the database.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript |
+| Build Tool | Vite |
+| Styling | Tailwind CSS |
+| Routing | React Router |
+| HTTP Client | Axios |
+| Backend | Python, FastAPI |
+| Validation | Pydantic v2 |
+| ORM | SQLAlchemy 2.x |
+| Database | PostgreSQL |
+| Database Driver | Psycopg 3 |
+| Migrations | Alembic |
+| API Documentation | Swagger UI |
+
+---
+
+## Project Structure
 
 ```text
 CIN-Checker/
-  backend/
-    app/
-      api/v1/endpoints/    health.py, cin.py, identifiers.py
-      core/                config.py
-      db/                  base.py, session.py
-      models/              search_history.py
-      schemas/             cin.py, identifiers.py
-      services/            cin_validator.py, llpin_validator.py,
-                           identifier_classifier.py, batch_validator.py
-      main.py
-    alembic/versions/
-    tests/
-    alembic.ini, requirements.txt, local-db.ps1, .env.example
-  frontend/
-    src/
-      components/cin/
-      components/layout/
-      hooks/, pages/, services/, types/
-      App.tsx, main.tsx, index.css, skyline.svg
-    package.json, package-lock.json, tsconfig.json, vite.config.ts, index.html, .env.example
-  .gitignore
-  README.md
+│
+├── backend/
+│   ├── alembic/
+│   │   ├── versions/
+│   │   └── env.py
+│   │
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   │       └── endpoints/
+│   │   │           ├── cin.py
+│   │   │           ├── health.py
+│   │   │           └── identifiers.py
+│   │   │
+│   │   ├── core/
+│   │   │   └── config.py
+│   │   │
+│   │   ├── db/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   └── services/
+│   │       ├── batch_validator.py
+│   │       ├── cin_validator.py
+│   │       ├── identifier_classifier.py
+│   │       └── llpin_validator.py
+│   │
+│   ├── tests/
+│   ├── .env.example
+│   ├── requirements.txt
+│   └── local-db.ps1
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── cin/
+│   │   │   └── layout/
+│   │   │
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── types/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   │
+│   ├── .env.example
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── .gitignore
+└── README.md
 ```
 
-## Local setup on Windows
+---
 
-Install Python 3.11+ with the Python launcher (commands use 3.12), Node.js 22.12+ or 24 LTS with npm, and PostgreSQL with command-line tools (commands use 18). Open PowerShell in the project root. Choose one database option.
+## Getting Started
 
-### Option A — isolated local development server
+### Prerequisites
+
+Install the following:
+
+- Python 3.10 or compatible version supported by the project dependencies.
+- Node.js and npm.
+- PostgreSQL.
+- Git.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/abhiark01/CIN-Checker.git
+cd CIN-Checker
+```
+
+### 2. Backend Setup
+
+Navigate to the backend directory:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\backend\local-db.ps1
+cd backend
 ```
 
-This creates a password-protected cluster at `%LOCALAPPDATA%\CINChecker\pg18`, listening on 127.0.0.1 port 55439. It generates a development-only cluster owner password, writes backend/.env and creates cin_checker. Keep .env private and outside shared backups. The owner is a cluster superuser. Use this option only for local development. Specify a different PostgreSQL binaries directory with `-Bin` if needed. Run the same command to start it again after a reboot. It does not reset the database.
-
-To stop that server after shutting down the API, run
+Create a virtual environment:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" stop -D "$env:LOCALAPPDATA\CINChecker\pg18" -m fast
+python -m venv .venv
 ```
 
-### Option B — your existing PostgreSQL server
-
-For a new database on the default port, enter psql with an administrator account.
+Activate it:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d postgres
+.\.venv\Scripts\Activate.ps1
 ```
 
-```sql
-CREATE ROLE cin_app LOGIN;
-\password cin_app
-CREATE DATABASE cin_checker OWNER cin_app;
-\q
-```
+Install dependencies:
 
 ```powershell
-if (!(Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
-notepad.exe backend\.env
+pip install -r requirements.txt
 ```
 
-### Environment configuration
+Create your local environment file using `.env.example` as a reference.
 
-Option A generates `backend/.env` for you. For Option B, replace the placeholders below in your private `backend/.env` with the role, password, host, port and database you configured. Percent-encode special characters in the password.
+Configure your local PostgreSQL connection using your own credentials. Do not commit the `.env` file.
 
-```dotenv
-DATABASE_URL=postgresql+psycopg://<DB_USER>:<URL_ENCODED_PASSWORD>@<DB_HOST>:<DB_PORT>/<DB_NAME>
-FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-```
-
-`FRONTEND_ORIGINS` accepts comma-separated origins without spaces. Process environment variables override the backend file. Confirm the target database before applying migrations.
-
-The frontend reads the public API address from `frontend/.env`. The local default is shown below.
-
-```dotenv
-VITE_API_BASE_URL=http://localhost:8000/api/v1
-```
-
-Restart Vite after changing the address. Treat all `VITE_` variables as public. Keep secrets out of frontend variables and example files. Commit only the [backend template](backend/.env.example) and [frontend template](frontend/.env.example), never the local `.env` files.
-
-### Backend — terminal 1
+Start the backend:
 
 ```powershell
-Set-Location backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### Frontend — terminal 2, from the project root
+Backend URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+Swagger API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 3. Frontend Setup
+
+Open another terminal:
 
 ```powershell
-Set-Location frontend
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-npm.cmd ci
-npm.cmd run dev
+cd frontend
 ```
 
-Open [Bulk Checker](http://localhost:5173/checker) or [Overview](http://localhost:5173/overview). For subsequent starts, ensure PostgreSQL is running and repeat the Uvicorn and Vite commands in their respective directories. Reinstall dependencies when they change and apply any new migrations. Ctrl+C stops each foreground server.
+Install dependencies:
 
-## API
+```powershell
+npm install
+```
 
-Use [Swagger UI](http://localhost:8000/docs) to inspect schemas and try requests, or [OpenAPI JSON](http://localhost:8000/openapi.json).
+Create the local frontend environment file using `.env.example` as a reference.
 
-| Method | Path | Response |
-|---|---|---|
-| GET | /api/v1/health | API and database connectivity |
-| POST | /api/v1/identifiers/validate | Ordered batch results and counts, without saving searches |
-| POST | /api/v1/cin/validate | Saved search, message and nullable extracted_components |
-| GET | /api/v1/cin/history?page=1&page_size=10 | items, page, page_size (1–100), total |
-| GET | /api/v1/cin/statistics | total, valid, invalid |
+Configure the API base URL to point to the local backend.
 
-### Batch request
+Start the frontend:
 
-Send a JSON object with a single `input` string to `POST /api/v1/identifiers/validate`. The following format examples include a malformed third entry.
+```powershell
+npm run dev
+```
+
+Frontend URL:
+
+```text
+http://localhost:5173
+```
+
+---
+
+## API Usage
+
+### Batch Identifier Validation
+
+**Endpoint**
+
+```http
+POST /api/v1/identifiers/validate
+```
+
+**Request Body**
 
 ```json
 {
-  "input": "U01234MH2001PTC000123\nAAA-1234\nAAA-12X4"
+  "input": "U01234MH2001PTC000123\nAAA-1234\nINVALID"
 }
 ```
 
-The response contains `total_processed`, `valid_count`, `invalid_count` and `results`. Each result includes the line number, original and normalized input, candidate identifier and entity types, `is_valid`, `errors` and available `details`. The third line has a letter where the LLPIN requires a digit at position 7.
+**Response Example**
 
-Individual format errors are returned with HTTP 200. An empty list, invalid request schema or more than 1,000 non-empty lines returns HTTP 422. A JSON body over 128 KiB returns HTTP 413.
-
-### Single-CIN request
-
-The following PowerShell example checks database connectivity and **saves a search to shared history**.
-
-```powershell
-Invoke-RestMethod http://localhost:8000/api/v1/health
-$cin = Read-Host "CIN to check and save"
-Invoke-RestMethod http://localhost:8000/api/v1/cin/validate -Method Post -ContentType application/json -Body (@{cin=$cin} | ConvertTo-Json)
+```json
+{
+  "total_processed": 3,
+  "valid_count": 2,
+  "invalid_count": 1,
+  "results": [
+    {
+      "line_number": 1,
+      "original_input": "U01234MH2001PTC000123",
+      "normalized_input": "U01234MH2001PTC000123",
+      "identifier_type": "CIN",
+      "entity_type": "Company",
+      "is_valid": true,
+      "errors": [],
+      "details": {}
+    },
+    {
+      "line_number": 2,
+      "original_input": "AAA-1234",
+      "normalized_input": "AAA-1234",
+      "identifier_type": "LLPIN",
+      "entity_type": "LLP",
+      "is_valid": true,
+      "errors": [],
+      "details": {}
+    },
+    {
+      "line_number": 3,
+      "original_input": "INVALID",
+      "normalized_input": "INVALID",
+      "identifier_type": "Unknown",
+      "entity_type": "Unknown",
+      "is_valid": false,
+      "errors": [],
+      "details": {}
+    }
+  ]
+}
 ```
 
-Requests exceeding 128 raw characters or containing blank, non-ASCII or non-printable values after whitespace removal receive HTTP 422 and are not stored. Accepted requests return HTTP 200 with `INVALID_FORMAT` or `FORMAT_VALID_UNVERIFIED` when saved successfully. Database failures return HTTP 503.
+*Note: This is an illustrative response structure. The exact `details` and `errors` content depends on the validation result.*
 
-## Checks
+### Other API Functionality
 
-From backend with the virtual environment installed and the development database running, use
+The backend also provides endpoints for:
+- Individual CIN validation.
+- Application health checks.
+- Search history.
+- Existing application statistics.
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests
-.\.venv\Scripts\python.exe -m alembic check
-.\.venv\Scripts\python.exe -m tests.integration
+Refer to Swagger UI for the current endpoint definitions and request schemas.
+
+---
+
+## Understanding CIN Structure
+
+A Corporate Identity Number consists of 21 characters.
+
+Example:
+
+```text
+U01234MH2001PTC000123
 ```
 
-Integration tests require CREATE SCHEMA permission and a free port 18001. They migrate and remove their own randomly named test schema. Use a development database only. From frontend, run `npm.cmd run build` to type-check and generate dist.
+| Position | Length | Meaning | Example |
+|---|---:|---|---|
+| 1 | 1 | Listing status | U |
+| 2–6 | 5 | Industry code | 01234 |
+| 7–8 | 2 | State code | MH |
+| 9–12 | 4 | Incorporation year | 2001 |
+| 13–15 | 3 | Company type | PTC |
+| 16–21 | 6 | Registration number | 000123 |
+
+The validator checks the structure and supported reference codes and extracts the corresponding components.
+
+---
+
+## Validation Limitations
+
+CIN Checker performs structural and reference-based validation. It is not an official government registration verification service.
+
+Important limitations:
+
+1. A structurally valid CIN does not confirm that a company exists or is currently registered.
+2. The application does not independently verify current company status with the Ministry of Corporate Affairs (MCA).
+3. Industry-code validation does not establish that the industry classification is officially assigned to the company.
+4. Incorporation-year validation does not independently verify an incorporation record.
+5. Registration-number validation checks the implemented format, not the official Registrar of Companies record.
+6. Some uncommon company-type descriptions remain unconfirmed.
+7. LLPIN validation covers the implemented common format and may not cover every historical variation.
+8. Search history currently has an unauthenticated shared-access limitation.
+9. Invalid inputs may be persisted through existing search-history functionality.
+
+**Do not use the output as a substitute for official company or LLP verification.**
+
+---
+
+## Security and Production Considerations
+
+Before public production deployment, the application requires:
+
+- Authentication and authorization for persistent search history.
+- User-level access controls.
+- Appropriate retention and deletion policies.
+- Restricted production database credentials.
+- Secure environment-variable management.
+- Production-specific CORS configuration.
+- Protection against unauthorized access to submitted identifiers.
+
+The bulk validation workflow is designed to operate without database persistence. Persistent search functionality should remain restricted until the required access controls are implemented.
+
+---
+
+## Current Development Status
+
+| Component | Status |
+|---|---|
+| CIN structural validation | Implemented |
+| LLPIN common-format validation | Implemented |
+| Identifier classification | Implemented |
+| Batch validation API | Implemented |
+| Detailed validation responses | Implemented |
+| React batch checker | Implemented |
+| Search history | Existing functionality |
+| Dashboard statistics | Existing functionality |
+| MCA integration | Not implemented |
+| Production security controls | Pending |
+| Public deployment | Pending |
+
+---
+
+## Project Repository
+
+**GitHub:** [abhiark01/CIN-Checker](https://github.com/abhiark01/CIN-Checker)
+
+---
+
+## Disclaimer
+
+CIN Checker is a software project for structured Indian corporate identifier validation and information extraction.
+
+It is not affiliated with or endorsed by the Ministry of Corporate Affairs or any government authority.
+
+Always consult official records for authoritative company and LLP information.
