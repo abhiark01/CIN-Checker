@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { Search, HistoryPage, Statistics } from "../types/cin";
+import type { Search } from "../types/cin";
 import type { BatchRequest, BatchResponse } from "../types/identifiers";
 
 const api = axios.create({
@@ -10,9 +10,6 @@ export const check = (cin: string) =>
   api.post<Search>("/cin/validate", { cin });
 export const validateBatch = (body: BatchRequest) =>
   api.post<BatchResponse>("/identifiers/validate", body);
-export const history = (page: number, page_size = 10) =>
-  api.get<HistoryPage>("/cin/history", { params: { page, page_size } });
-export const stats = () => api.get<Statistics>("/cin/statistics");
 export const health = () => api.get<{ status: string }>("/health");
 
 const sizeMessage = "This request exceeds 128 KiB. Split the list into smaller batches.";
@@ -51,7 +48,7 @@ export function errorMessage(error: unknown) {
     if (error.response?.status === 422)
       return "Enter a CIN using English letters and digits (up to 128 characters).";
     if (error.response?.status === 503)
-      return "Database unavailable. Try again later.";
+      return "The validation service is unavailable. Try again later.";
   }
   return "Could not reach CIN Checker. Check the API connection and try again.";
 }

@@ -48,7 +48,7 @@ class Validation(BaseModel):
 
 class Search(Validation):
     model_config = ConfigDict(from_attributes=True)
-    id: int
+    id: int | None = Field(description="Null for a validation without a saved record.")
     searched_at: datetime
 
 

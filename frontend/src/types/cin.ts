@@ -1,5 +1,5 @@
 export interface Search {
-  id: number;
+  id: number | null;
   cin: string;
   validation_status: "INVALID_FORMAT" | "FORMAT_VALID_UNVERIFIED" | "VERIFIED";
   validation_message: string;
@@ -12,15 +12,4 @@ export interface Search {
     company_type: string;
     registration_number: string;
   } | null;
-}
-export interface HistoryPage {
-  items: Search[];
-  page: number;
-  page_size: number;
-  total: number;
-}
-export interface Statistics {
-  total: number;
-  valid: number;
-  invalid: number;
 }

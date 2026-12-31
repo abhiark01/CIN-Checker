@@ -1,60 +1,49 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CircleCheck, CircleX, Search } from "lucide-react";
+import { ArrowRight, Building2, ListChecks, Users } from "lucide-react";
 import Checker from "../components/cin/Checker";
-import SearchList from "../components/cin/SearchList";
-import { useLoad } from "../hooks/useLoad";
-import { history, stats } from "../services/api";
 
-const metrics = [
-  ["total", "Total searches", Search],
-  ["valid", "Valid formats", CircleCheck],
-  ["invalid", "Invalid formats", CircleX],
+const formats = [
+  ["CIN length", "21", Building2],
+  ["LLPIN length", "8", Users],
+  ["Batch limit", "1,000", ListChecks],
 ] as const;
 
 export default function Dashboard() {
-  const counts = useLoad(async () => (await stats()).data, 0);
-  const recent = useLoad(async () => (await history(1, 5)).data, 0);
   return (
     <>
       <div>
         <h1>Overview</h1>
-        <p>Monitor your CIN searches and validation activity.</p>
+        <p>Check a single CIN here or use Bulk Checker for CINs and LLPINs.</p>
       </div>
       <div className="metrics">
-        {metrics.map(([key, title, Icon]) => (
-          <section className={"panel metric " + key} key={key}>
+        {formats.map(([title, value, Icon]) => (
+          <section className="panel metric" key={title}>
             <span>
               <Icon size={23} />
             </span>
             <div>
               {title}
-              <strong>
-                {counts.data?.[key].toLocaleString("en-IN") ?? "—"}
-              </strong>
+              <strong>{value}</strong>
             </div>
           </section>
         ))}
       </div>
-      {counts.error && (
-        <div role="alert">
-          {counts.error}{" "}
-          <button onClick={counts.refresh}>Retry statistics</button>
-        </div>
-      )}
-      <Checker
-        onSaved={() => {
-          counts.refresh();
-          recent.refresh();
-        }}
-      />
+      <Checker />
       <section className="panel">
         <div className="title">
-          <h2>Recent searches</h2>
-          <Link to="/history">
-            View all <ArrowRight size={16} />
+          <h2>Check a list</h2>
+          <Link to="/checker">
+            Bulk Checker <ArrowRight size={16} />
           </Link>
         </div>
-        <SearchList {...recent} />
+        <div className="p-6">
+          <p>
+            Paste one identifier per line. You can mix CINs and LLPINs such as
+            AAA-1234. Expand a result to review decoded fields or see what to
+            correct on that line.
+          </p>
+          <p>The public demo does not save searches to history.</p>
+        </div>
       </section>
     </>
   );

@@ -75,10 +75,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="system">
           <i className={online ? "up" : online === false ? "down" : ""} />
           {online
-            ? "History online"
+            ? "Health check passed"
             : online === false
-              ? "History unavailable"
-              : "Checking history…"}
+              ? "Health check failed"
+              : "Checking health…"}
         </div>
       </aside>
       <div className="workspace">

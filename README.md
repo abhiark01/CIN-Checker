@@ -16,7 +16,9 @@ Manually checking multiple identifiers can be time-consuming and error-prone.
 
 CIN Checker simplifies this process by allowing users to submit multiple CINs and LLPINs together and receive individual validation results with relevant explanations.
 
-The application combines a React frontend with a Python FastAPI backend and PostgreSQL database.
+The React frontend sends identifiers to a Python FastAPI backend. The public demo processes both single and bulk checks without saving valid or invalid submissions to search history.
+
+**A valid result means the identifier passed the structural checks.** CIN Checker does not query the Ministry of Corporate Affairs (MCA) or confirm registration or active status for any company or LLP.
 
 ## Key Features
 
@@ -60,10 +62,10 @@ Validates the structural components of a CIN and extracts available information:
 - Component-level validation errors.
 - Expandable result details.
 
-### 6. Existing Application Features
-- Single-CIN search.
-- Search history.
-- Dashboard statistics.
+### 6. Public Demo Features
+- Quick CIN search on the Overview page without saving the search.
+- Identifier lengths and the batch limit on the dashboard.
+- A privacy notice on the History page (`/history`). To revisit a result after leaving the page, validate the identifier again.
 - Responsive interface.
 - Batch result pagination.
 
@@ -75,20 +77,26 @@ Validates the structural components of a CIN and extracts available information:
 flowchart TD
     A[User] --> B[React Frontend]
     B --> C[FastAPI Backend]
-    C --> D[Identifier Classifier]
-    D --> E[CIN Validator]
+    C -->|Bulk| D[Identifier Classifier]
+    C -->|Single CIN| E[CIN Validator]
+    D --> E
     D --> F[LLPIN Validator]
-    E --> G[Batch Validator]
-    F --> G
-    G --> H[Structured API Response]
+    E --> H[Structured API Response]
+    F --> H
     H --> B
-    C --> I[SQLAlchemy]
+    C -->|Health check| I[SQLAlchemy]
     I --> J[(PostgreSQL)]
 ```
 
-The batch validation workflow processes identifiers independently and returns structured results to the frontend.
+Both validation workflows are stateless. They process inputs in memory without reading from or writing to PostgreSQL. The API still requires `DATABASE_URL` at startup, and the health check connects to PostgreSQL.
 
-The validation endpoint does not require database writes for batch validation. Existing single-CIN search and history functionality uses the database.
+| API endpoint | Public demo behavior |
+|---|---|
+| `POST /api/v1/cin/validate` | Returns the validation result with `id: null`. The `searched_at` timestamp records when validation ran. |
+| `POST /api/v1/identifiers/validate` | Returns ordered CIN and LLPIN results and counts for the current request only. |
+| `GET /api/v1/health` | Checks PostgreSQL connectivity. |
+| `GET /api/v1/cin/history` | Removed. Returns HTTP 404. |
+| `GET /api/v1/cin/statistics` | Removed. Returns HTTP 404. |
 
 ---
 
@@ -152,7 +160,6 @@ CIN-Checker/
 │   │   │   ├── cin/
 │   │   │   └── layout/
 │   │   │
-│   │   ├── hooks/
 │   │   ├── pages/
 │   │   ├── services/
 │   │   ├── types/
@@ -175,7 +182,7 @@ CIN-Checker/
 
 Install the following:
 
-- Python 3.10 or compatible version supported by the project dependencies.
+- Python 3.11 or later.
 - Node.js and npm.
 - PostgreSQL.
 - Git.
@@ -213,9 +220,7 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Create your local environment file using `.env.example` as a reference.
-
-Configure your local PostgreSQL connection using your own credentials. Do not commit the `.env` file.
+Use `backend/.env.example` as a reference to create `backend/.env`. Set `DATABASE_URL` to your local PostgreSQL connection string before starting FastAPI, even if you only plan to validate identifiers. Keep the file private. PostgreSQL must be reachable for the health check to pass.
 
 Start the backend:
 
@@ -223,14 +228,11 @@ Start the backend:
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Backend URL:
-
-
-```
+Open [Swagger UI](http://127.0.0.1:8000/docs) to inspect the available routes or [check database connectivity](http://127.0.0.1:8000/api/v1/health).
 
 ### 3. Frontend Setup
 
-Open another terminal:
+Open another terminal in the repository root.
 
 ```powershell
 cd frontend
@@ -244,7 +246,7 @@ npm install
 
 Create the local frontend environment file using `.env.example` as a reference.
 
-Configure the API base URL to point to the local backend.
+The default `VITE_API_BASE_URL` is `http://localhost:8000/api/v1`.
 
 Start the frontend:
 
@@ -252,6 +254,9 @@ Start the frontend:
 npm run dev
 ```
 
+Open [Bulk Checker](http://localhost:5173/checker) or [Overview](http://localhost:5173/overview) for a single CIN.
+
+---
 
 ## Understanding CIN Structure
 
@@ -282,15 +287,13 @@ CIN Checker performs structural and reference-based validation. It is not an off
 
 Important limitations:
 
-1. A structurally valid CIN does not confirm that a company exists or is currently registered.
-2. The application does not independently verify current company status with the Ministry of Corporate Affairs (MCA).
+1. A structurally valid CIN or LLPIN does not establish that the MCA has registered the entity or that it is active.
+2. The CIN listing marker describes the supplied identifier. It cannot confirm current listing status.
 3. Industry-code validation does not establish that the industry classification is officially assigned to the company.
 4. Incorporation-year validation does not independently verify an incorporation record.
 5. Registration-number validation checks the implemented format, not the official Registrar of Companies record.
 6. Some uncommon company-type descriptions remain unconfirmed.
 7. LLPIN validation covers the implemented common format and may not cover every historical variation.
-8. Search history currently has an unauthenticated shared-access limitation.
-9. Invalid inputs may be persisted through existing search-history functionality.
 
 **Do not use the output as a substitute for official company or LLP verification.**
 
@@ -298,17 +301,16 @@ Important limitations:
 
 ## Security and Production Considerations
 
-Before public production deployment, the application requires:
+The public demo no longer saves searches or exposes saved records through the API. Removing the history and statistics routes does not delete records stored by earlier versions.
 
-- Authentication and authorization for persistent search history.
-- User-level access controls.
-- Appropriate retention and deletion policies.
+Before production deployment, review the following safeguards.
+
+- Authentication, authorization and per-user access controls before reintroducing saved searches.
+- Retention and deletion policies for any existing records.
 - Restricted production database credentials.
 - Secure environment-variable management.
 - Production-specific CORS configuration.
-- Protection against unauthorized access to submitted identifiers.
-
-The bulk validation workflow is designed to operate without database persistence. Persistent search functionality should remain restricted until the required access controls are implemented.
+- Application and proxy logging settings to keep submitted identifiers out of logs.
 
 ---
 
@@ -319,11 +321,12 @@ The bulk validation workflow is designed to operate without database persistence
 | CIN structural validation | Implemented |
 | LLPIN common-format validation | Implemented |
 | Identifier classification | Implemented |
-| Batch validation API | Implemented |
+| Single-CIN and batch validation APIs | Stateless |
 | Detailed validation responses | Implemented |
 | React batch checker | Implemented |
-| Search history | Existing functionality |
-| Dashboard statistics | Existing functionality |
+| History page | Privacy notice only |
+| Public history and statistics APIs | Removed (HTTP 404) |
+| PostgreSQL connectivity check | Available through `/api/v1/health` |
 | MCA integration | Not implemented |
 | Production security controls | Pending |
 | Public deployment | Pending |

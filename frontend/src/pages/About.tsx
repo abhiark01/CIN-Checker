@@ -30,8 +30,8 @@ export default function About() {
           these limits without changing the format result.
         </p>
         <p>
-          Bulk checks stay out of search history and statistics. Quick CIN
-          searches on Overview are saved in the shared history.
+          The public demo processes quick CIN searches and bulk checks without
+          saving them to search history, including entries with invalid formats.
         </p>
       </section>
     </>

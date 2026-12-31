@@ -4,7 +4,7 @@ import { check, errorMessage } from "../../services/api";
 import type { Search as Record } from "../../types/cin";
 import Result from "./Result";
 
-export default function Checker({ onSaved }: { onSaved?: () => void }) {
+export default function Checker() {
   const [cin, setCin] = useState("");
   const [result, setResult] = useState<Record>();
   const [error, setError] = useState("");
@@ -27,7 +27,6 @@ export default function Checker({ onSaved }: { onSaved?: () => void }) {
       const { data } = await check(cin);
       setCin(data.cin);
       setResult(data);
-      onSaved?.();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -35,11 +34,9 @@ export default function Checker({ onSaved }: { onSaved?: () => void }) {
     }
   }
   return (
-    <section className={"panel checker " + (onSaved ? "quick" : "")}>
+    <section className="panel checker quick">
       <form onSubmit={submit}>
-        <h2>
-          {onSaved ? "Quick CIN search" : "Corporate Identification Number"}
-        </h2>
+        <h2>Quick CIN search</h2>
         <div className="controls">
           <label>
             <Search size={19} />
@@ -64,22 +61,10 @@ export default function Checker({ onSaved }: { onSaved?: () => void }) {
               </>
             )}
           </button>
-          {!onSaved && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={loading}
-              onClick={() => change("")}
-            >
-              Clear
-            </button>
-          )}
         </div>
         <div className="hint">
           <Info size={15} />{" "}
-          {onSaved
-            ? "Checks format only. Company registration is not verified."
-            : "Use 21 letters and digits. Spaces are removed and lowercase letters are capitalized."}
+          Checks format only. Company registration is not verified.
         </div>
       </form>
       <div aria-live="polite">
